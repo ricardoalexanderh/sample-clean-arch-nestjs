@@ -1,0 +1,15 @@
+{
+  "exception": {
+    "unhandled_error": "Unhandled error"
+  },
+  "message": {
+    "success": "Success",
+    "created": "Created",
+    "updated": "Updated",
+    "deleted": "Deleted",
+    "success_with_no_content": "Success with no response",
+    "created_with_no_content": "Created with no response",
+    "updated_with_no_content": "Updated with no response",
+    "deleted_with_no_content": "Deleted with no response"
+  }
+}

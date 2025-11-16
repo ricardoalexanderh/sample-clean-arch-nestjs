@@ -1,0 +1,6 @@
+{
+  "message": {
+    "invalid_login": "Invalid phone number or password",
+    "invalid_register": "Mobile phone or email already exists"
+  }
+}

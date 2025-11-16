@@ -1,0 +1,616 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model BankEntity {
+  id                     Int                            @id @default(autoincrement())
+  name                   String                         @map("bank_name") @db.VarChar(100)
+  logoFile               String                         @map("logo_file") @db.MediumText
+  isActive               Boolean                        @default(true) @map("is_active")
+  bankAccount            BankAccountEntity[]
+  transferAccount        TransferAccountEntity[]
+  transferPaymentChannel TransferPaymentChannelEntity[]
+  vaBank                 VaBankEntity?
+
+  @@map("bank")
+}
+
+model ProjectPurposeEntity {
+  id       Int             @id @default(autoincrement())
+  name     String          @map("project_purpose_name") @db.VarChar(100)
+  isActive Boolean         @default(true) @map("is_active")
+  project  ProjectEntity[]
+
+  @@map("project_purpose")
+}
+
+model ProjectTypeEntity {
+  id       Int             @id @default(autoincrement())
+  name     String          @map("project_type_name") @db.VarChar(100)
+  isActive Boolean         @default(true) @map("is_active")
+  project  ProjectEntity[]
+
+  @@map("project_type")
+}
+
+model BankAccountEntity {
+  bankAccountId  Int                    @id @default(autoincrement()) @map("bank_account_id")
+  userId         Int                    @map("user_id")
+  bankId         Int                    @map("bank_id")
+  accountName    String                 @map("account_name") @db.VarChar(255)
+  accountNumber  String                 @map("account_number") @db.VarChar(100)
+  branchCity     String                 @map("branch_city") @db.VarChar(100)
+  isPrimary      Boolean                @default(false) @map("is_primary")
+  isActive       Boolean                @default(true) @map("is_active")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt      DateTime               @default(now()) @map("updated_at") @db.Timestamp(0)
+  bank           BankEntity             @relation(fields: [bankId], references: [id], onUpdate: Restrict, map: "bank_account_ibfk_1")
+  user           UserEntity             @relation(fields: [userId], references: [id], onUpdate: Restrict, map: "bank_account_ibfk_2")
+  paymentRequest PaymentRequestEntity[]
+
+  @@index([bankId], map: "bank_id")
+  @@index([userId], map: "user_id")
+  @@map("bank_account")
+}
+
+model UserEntity {
+  id               Int                  @id @default(autoincrement())
+  arsitagUserId    Int?                 @map("arsitag_user_id")
+  arsitagProfileId Int?                 @map("arsitag_profile_id")
+  name             String               @db.VarChar(255)
+  email            String               @db.VarChar(255)
+  mobilePhone      String               @map("mobile_phone") @db.VarChar(100)
+  profileType      Int                  @default(0) @map("profile_type") @db.TinyInt
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        DateTime             @default(now()) @map("updated_at") @db.Timestamp(0)
+  isActive         Boolean              @default(true) @map("is_active")
+  bankAccount      BankAccountEntity[]
+  member           MemberEntity[]
+  notification     NotificationEntity[]
+  ownerProject     ProjectEntity[]      @relation("project_owner_id")
+  proProject       ProjectEntity[]      @relation("project_pro_id")
+  userFcmToken     UserFcmTokenEntity[]
+
+  @@map("user")
+}
+
+model VaBankEntity {
+  id                       Int                              @id
+  name                     String                           @map("bank_name") @db.VarChar(100)
+  xenditBankCode           String?                          @map("xendit_bank_code") @db.VarChar(100)
+  iconFile                 String                           @map("icon_file") @db.MediumText
+  isActive                 Boolean                          @default(true) @map("is_active")
+  additionalPaymentStageVa AdditionalPaymentStageVaEntity[]
+  paymentStageVa           PaymentStageVaEntity[]
+  bank                     BankEntity                       @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_va_bank_bank")
+  vaPaymentChannel         VaPaymentChannelEntity[]
+
+  @@map("va_bank")
+}
+
+model InvoiceEntity {
+  id               Int                  @id @default(autoincrement())
+  projectId        Int                  @map("project_id")
+  invoiceNumber    String               @map("invoice_number") @db.VarChar(255)
+  invoiceDate      DateTime?            @map("invoice_date") @db.DateTime(0)
+  termNumber       Int                  @map("term_number") @db.TinyInt
+  amount           Decimal              @db.Decimal(14, 0)
+  ppnAmount        Decimal              @map("ppn_amount") @db.Decimal(14, 0)
+  pphAmount        Decimal              @map("pph_amount") @db.Decimal(14, 0)
+  amountAfterTax   Decimal              @map("amount_after_tax") @db.Decimal(14, 0)
+  finalPaymentDate DateTime?            @map("final_payment_date") @db.DateTime(0)
+  invoiceStatusId  Int                  @map("invoice_status_id")
+  rating           Int?                 @db.UnsignedTinyInt
+  ratingDate       DateTime?            @map("rating_date") @db.DateTime(0)
+  authToken        String               @map("auth_token") @db.VarChar(255)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        DateTime             @default(now()) @map("updated_at") @db.Timestamp(0)
+  project          ProjectEntity        @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "invoice_ibfk_1")
+  invoiceStatus    InvoiceStatusEntity  @relation(fields: [invoiceStatusId], references: [id], onUpdate: Restrict, map: "invoice_ibfk_2")
+  paymentStage     PaymentStageEntity[]
+
+  @@index([invoiceStatusId], map: "invoice_status_id")
+  @@index([projectId], map: "project_id")
+  @@map("invoice")
+}
+
+model InvoiceStatusEntity {
+  id                     Int                            @id @default(autoincrement())
+  statusName             String                         @map("status_name") @db.VarChar(100)
+  additionalInvoice      AdditionalInvoiceEntity[]
+  additionalPaymentStage AdditionalPaymentStageEntity[]
+  invoice                InvoiceEntity[]
+  paymentStage           PaymentStageEntity[]
+
+  @@map("invoice_status")
+}
+
+model JobEntity {
+  id                    Int                   @id @default(autoincrement())
+  projectId             Int                   @map("project_id")
+  jobNumber             Int                   @map("job_number") @db.TinyInt
+  jobName               String                @map("job_name") @db.VarChar(255)
+  jobDescription        String?               @map("job_description") @db.VarChar(255)
+  progress              Decimal               @default(0.000) @db.Decimal(6, 3)
+  amount                Decimal               @db.Decimal(14, 0)
+  ppnAmount             Decimal               @map("ppn_amount") @db.Decimal(14, 0)
+  chatRoomId            Int                   @map("chat_room_id")
+  jobStatusId           Int                   @map("job_status_id")
+  isApprovalOutstanding Boolean               @default(false) @map("is_approval_outstanding")
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt             DateTime              @default(now()) @map("updated_at") @db.Timestamp(0)
+  project               ProjectEntity         @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "job_ibfk_1")
+  jobStatus             JobStatusEntity       @relation(fields: [jobStatusId], references: [id], onUpdate: Restrict, map: "job_ibfk_2")
+  jobCompletion         JobCompletionEntity[]
+
+  @@index([jobStatusId], map: "job_status_id")
+  @@index([projectId], map: "project_id")
+  @@map("job")
+}
+
+model JobCompletionEntity {
+  id                    Int                       @id @default(autoincrement())
+  jobId                 Int                       @map("job_id")
+  messageId             String                    @map("message_id") @db.VarChar(100)
+  progress              Decimal                   @db.Decimal(6, 3)
+  jobCompletionStatusId Int                       @map("job_completion_status_id")
+  isActive              Boolean                   @default(true) @map("is_active")
+  createdAt             DateTime                  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt             DateTime                  @default(now()) @map("updated_at") @db.Timestamp(0)
+  job                   JobEntity                 @relation(fields: [jobId], references: [id], onUpdate: Restrict, map: "job_completion_ibfk_1")
+  jobCompletionStatus   JobCompletionStatusEntity @relation(fields: [jobCompletionStatusId], references: [id], onUpdate: Restrict, map: "job_completion_ibfk_2")
+
+  @@index([jobCompletionStatusId], map: "job_completion_status_id")
+  @@index([jobId], map: "job_id")
+  @@map("job_completion")
+}
+
+model JobCompletionStatusEntity {
+  id            Int                   @id @default(autoincrement())
+  statusName    String                @map("status_name") @db.VarChar(100)
+  jobCompletion JobCompletionEntity[]
+
+  @@map("job_completion_status")
+}
+
+model JobStatusEntity {
+  id            Int                   @id @default(autoincrement())
+  statusName    String                @map("status_name") @db.VarChar(100)
+  additionalJob AdditionalJobEntity[]
+  job           JobEntity[]
+
+  @@map("job_status")
+}
+
+model PaymentMethodEntity {
+  id                     Int                            @id @default(autoincrement())
+  paymentMethodName      String                         @map("payment_method_name") @db.VarChar(100)
+  additionalPaymentStage AdditionalPaymentStageEntity[]
+  paymentStage           PaymentStageEntity[]
+
+  @@map("payment_method")
+}
+
+model PaymentRequestEntity {
+  id                     Int                        @id @default(autoincrement())
+  projectId              Int                        @map("project_id")
+  bankAccountId          Int                        @map("bank_account_id")
+  requestAmount          Decimal                    @map("request_amount") @db.Decimal(14, 0)
+  feeAmount              Decimal                    @map("fee_amount") @db.Decimal(14, 0)
+  retentionAmount        Decimal                    @map("retention_amount") @db.Decimal(14, 0)
+  pphAmount              Decimal                    @map("pph_amount") @db.Decimal(14, 0)
+  ppnAmount              Decimal                    @map("ppn_amount") @db.Decimal(14, 0)
+  finalAmount            Decimal                    @map("final_amount") @db.Decimal(14, 0)
+  receiptUri             String?                    @map("receipt_uri") @db.VarChar(255)
+  paymentRequestStatusId Int                        @map("payment_request_status_id")
+  paymentDate            DateTime?                  @map("payment_date") @db.DateTime(0)
+  createdAt              DateTime                   @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt              DateTime                   @default(now()) @map("updated_at") @db.Timestamp(0)
+  project_firestore_id   String?                    @db.VarChar(500)
+  project                ProjectEntity              @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "payment_request_ibfk_1")
+  paymentRequestStatus   PaymentRequestStatusEntity @relation(fields: [paymentRequestStatusId], references: [id], onUpdate: Restrict, map: "payment_request_ibfk_2")
+  bankAccount            BankAccountEntity          @relation(fields: [bankAccountId], references: [bankAccountId], onUpdate: Restrict, map: "payment_request_ibfk_3")
+
+  @@index([paymentRequestStatusId], map: "payment_request_status_id")
+  @@index([projectId], map: "project_id")
+  @@index([bankAccountId], map: "bank_account_id")
+  @@map("payment_request")
+}
+
+model PaymentRequestStatusEntity {
+  id             Int                    @id @default(autoincrement())
+  statusName     String                 @map("status_name") @db.VarChar(100)
+  paymentRequest PaymentRequestEntity[]
+
+  @@map("payment_request_status")
+}
+
+model PaymentStageEntity {
+  id                     Int                    @id @default(autoincrement())
+  invoiceId              Int                    @map("invoice_id")
+  stageNumber            Int                    @map("stage_number") @db.TinyInt
+  amount                 Decimal                @db.Decimal(14, 0)
+  ppnAmount              Decimal                @map("ppn_amount") @db.Decimal(14, 0)
+  pphAmount              Decimal                @map("pph_amount") @db.Decimal(14, 0)
+  amountAfterTax         Decimal                @map("amount_after_tax") @db.Decimal(14, 0)
+  uniqueAmount           Decimal                @map("unique_amount") @db.Decimal(14, 0)
+  paymentStageStatusId   Int                    @map("payment_stage_status_id")
+  paymentAmount          Decimal?               @map("payment_amount") @db.Decimal(14, 0)
+  paymentDate            DateTime?              @map("payment_date") @db.DateTime(0)
+  paymentFromBankName    String?                @map("payment_from_bank_name") @db.VarChar(100)
+  paymentMethodId        Int?                   @map("payment_method_id")
+  paymentReferenceNumber String?                @map("payment_reference_number") @db.VarChar(255)
+  receiptUri             String?                @map("receipt_uri") @db.VarChar(255)
+  callbackWebhookId      String?                @map("callback_webhook_id") @db.VarChar(255)
+  isActive               Boolean                @default(true) @map("is_active")
+  createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt              DateTime               @default(now()) @map("updated_at") @db.Timestamp(0)
+  invoice                InvoiceEntity          @relation(fields: [invoiceId], references: [id], onUpdate: Restrict, map: "payment_stage_ibfk_1")
+  invoiceStatus          InvoiceStatusEntity    @relation(fields: [paymentStageStatusId], references: [id], onUpdate: Restrict, map: "payment_stage_ibfk_2")
+  paymentMethod          PaymentMethodEntity?   @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "payment_stage_ibfk_3")
+  paymentStageVa         PaymentStageVaEntity[]
+
+  @@index([invoiceId], map: "invoice_id")
+  @@index([paymentMethodId], map: "payment_method_id")
+  @@index([paymentStageStatusId], map: "payment_stage_status_id")
+  @@index([callbackWebhookId], map: "idx_payment_stage_callback_webhook_id")
+  @@map("payment_stage")
+}
+
+model ProjectEntity {
+  id                            Int                           @id @default(autoincrement())
+  projectName                   String                        @map("project_name") @db.VarChar(255)
+  location                      String                        @db.VarChar(255)
+  locationLat                   Decimal                       @map("location_lat") @db.Decimal(9, 6)
+  locationLong                  Decimal                       @map("location_long") @db.Decimal(9, 6)
+  projectTypeId                 Int                           @map("project_type_id")
+  projectPurposeId              Int                           @map("project_purpose_id")
+  buildingArea                  Decimal                       @map("building_area") @db.Decimal(10, 3)
+  ownerId                       Int                           @map("owner_id")
+  proId                         Int                           @map("pro_id")
+  ppnPercentage                 Decimal                       @map("ppn_percentage") @db.Decimal(6, 3)
+  pphPercentage                 Decimal                       @map("pph_percentage") @db.Decimal(6, 3)
+  ppnAmount                     Decimal                       @map("ppn_amount") @db.Decimal(14, 0)
+  pphAmount                     Decimal                       @map("pph_amount") @db.Decimal(14, 0)
+  retentionPercentage           Decimal                       @map("retention_percentage") @db.Decimal(6, 3)
+  retentionDurationInMonths     Int                           @map("retention_duration_in_months")
+  progress                      Decimal                       @default(0.000) @db.Decimal(6, 3)
+  progressAmount                Decimal                       @default(0) @map("progress_amount") @db.Decimal(14, 0)
+  totalAmount                   Decimal                       @map("total_amount") @db.Decimal(14, 0)
+  totalAmountAfterTax           Decimal                       @map("total_amount_after_tax") @db.Decimal(14, 0)
+  proDepositAmount              Decimal                       @default(0) @map("pro_deposit_amount") @db.Decimal(14, 0)
+  projectStatusId               Int                           @map("project_status_id")
+  projectAddRevisionStatusId    Int?                          @map("project_add_revision_status_id")
+  projectReduceRevisionStatusId Int?                          @map("project_reduce_revision_status_id")
+  reviewComments                String?                       @map("review_comments") @db.VarChar(255)
+  revisionNotes                 String?                       @map("revision_notes") @db.VarChar(255)
+  spkApprovedDate               DateTime?                     @map("spk_approved_date") @db.DateTime(0)
+  retentionStartDate            DateTime?                     @map("retention_start_date") @db.DateTime(0)
+  projectCompletionDate         DateTime?                     @map("project_completion_date") @db.DateTime(0)
+  rating                        Int?                          @db.UnsignedTinyInt
+  ratingTag                     String?                       @map("rating_tag") @db.VarChar(255)
+  ratingDate                    DateTime?                     @map("rating_date") @db.DateTime(0)
+  ratingComments                String?                       @map("rating_comments") @db.VarChar(255)
+  authToken                     String?                       @map("auth_token") @db.VarChar(255)
+  feePercentage                 Decimal                       @map("fee_percentage") @db.Decimal(6, 3)
+  tier                          Int?                          @db.UnsignedTinyInt
+  uniqueName                    String                        @map("unique_name") @db.VarChar(255)
+  stopReason                    String?                       @map("stop_reason") @db.VarChar(255)
+  isStopRequested               Boolean                       @default(false) @map("is_stop_requested")
+  isActive                      Boolean                       @default(true) @map("is_active")
+  createdAt                     DateTime                      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt                     DateTime                      @default(now()) @map("updated_at") @db.Timestamp(0)
+  follow_up_status              String?                       @db.VarChar(50)
+  additionalInvoice             AdditionalInvoiceEntity[]
+  additionalJob                 AdditionalJobEntity[]
+  additionalProjectFile         AdditionalProjectFileEntity[]
+  invoice                       InvoiceEntity[]
+  job                           JobEntity[]
+  member                        MemberEntity[]
+  notification                  NotificationEntity[]
+  paymentRequest                PaymentRequestEntity[]
+  userOwner                     UserEntity                    @relation("project_owner_id", fields: [ownerId], references: [id], onUpdate: Restrict, map: "project_ibfk_1")
+  userPro                       UserEntity                    @relation("project_pro_id", fields: [proId], references: [id], onUpdate: Restrict, map: "project_ibfk_2")
+  projectType                   ProjectTypeEntity             @relation(fields: [projectTypeId], references: [id], onUpdate: Restrict, map: "project_ibfk_3")
+  projectPurpose                ProjectPurposeEntity          @relation(fields: [projectPurposeId], references: [id], onUpdate: Restrict, map: "project_ibfk_4")
+  projectStatus                 ProjectStatusEntity           @relation(fields: [projectStatusId], references: [id], onUpdate: Restrict, map: "project_ibfk_5")
+  projectAddRevisionStatus      ProjectRevisionStatusEntity?  @relation(fields: [projectAddRevisionStatusId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "FK_project_project_revision_status")
+  projectFile                   ProjectFileEntity[]
+  projectHistory                ProjectHistoryEntity[]
+
+  @@index([ownerId], map: "owner_id")
+  @@index([proId], map: "pro_id")
+  @@index([projectPurposeId], map: "project_purpose_id")
+  @@index([projectStatusId], map: "project_status_id")
+  @@index([projectTypeId], map: "project_type_id")
+  @@index([projectAddRevisionStatusId], map: "project_add_revision_status_id")
+  @@map("project")
+}
+
+model ProjectFileEntity {
+  id        Int           @id @default(autoincrement())
+  projectId Int           @map("project_id")
+  fileName  String        @map("file_name") @db.VarChar(100)
+  fileUri   String        @map("file_uri") @db.VarChar(255)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt DateTime      @default(now()) @map("updated_at") @db.Timestamp(0)
+  project   ProjectEntity @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "project_file_ibfk_1")
+
+  @@index([projectId], map: "project_id")
+  @@map("project_file")
+}
+
+model ProjectRevisionStatusEntity {
+  id                 Int             @id @default(autoincrement())
+  statusName         String          @map("status_name") @db.VarChar(100)
+  projectAddRevision ProjectEntity[]
+
+  @@map("project_revision_status")
+}
+
+model ProjectStatusEntity {
+  id         Int             @id @default(autoincrement())
+  statusName String          @map("status_name") @db.VarChar(100)
+  project    ProjectEntity[]
+
+  @@map("project_status")
+}
+
+model PaymentStageVaEntity {
+  id             Int                @id @default(autoincrement())
+  paymentStageId Int                @map("payment_stage_id")
+  vaNumber       String             @map("va_number") @db.VarChar(100)
+  vaBankId       Int                @map("va_bank_id")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt      DateTime           @default(now()) @map("updated_at") @db.Timestamp(0)
+  paymentStage   PaymentStageEntity @relation(fields: [paymentStageId], references: [id], onUpdate: Restrict, map: "payment_stage_va_ibfk_1")
+  vaBank         VaBankEntity       @relation(fields: [vaBankId], references: [id], onUpdate: Restrict, map: "payment_stage_va_ibfk_2")
+
+  @@index([paymentStageId], map: "payment_stage_id")
+  @@index([vaBankId], map: "va_bank_id")
+  @@map("payment_stage_va")
+}
+
+model TransferPaymentChannelEntity {
+  id                   Int                          @id @default(autoincrement())
+  bankId               Int                          @map("bank_id")
+  channelName          String                       @map("channel_name") @db.VarChar(100)
+  isActive             Boolean                      @default(true) @map("is_active")
+  bank                 BankEntity                   @relation(fields: [bankId], references: [id], onUpdate: Restrict, map: "transfer_payment_channel_ibfk_1")
+  transferPaymentSteps TransferPaymentStepsEntity[]
+
+  @@index([bankId], map: "bank_id")
+  @@map("transfer_payment_channel")
+}
+
+model TransferPaymentStepsEntity {
+  id                       Int                          @id @default(autoincrement())
+  transferPaymentChannelId Int                          @map("transfer_payment_channel_id")
+  stepNumber               Int                          @map("step_number")
+  steps                    String                       @db.VarChar(250)
+  isActive                 Boolean                      @default(true) @map("is_active")
+  transferPaymentChannel   TransferPaymentChannelEntity @relation(fields: [transferPaymentChannelId], references: [id], onUpdate: Restrict, map: "transfer_payment_steps_ibfk_1")
+
+  @@index([transferPaymentChannelId], map: "transfer_payment_channel_id")
+  @@map("transfer_payment_steps")
+}
+
+model VaPaymentChannelEntity {
+  id             Int                    @id @default(autoincrement())
+  vaBankId       Int                    @map("va_bank_id")
+  channelName    String                 @map("channel_name") @db.VarChar(100)
+  isActive       Boolean                @default(true) @map("is_active")
+  vaBank         VaBankEntity           @relation(fields: [vaBankId], references: [id], onUpdate: Restrict, map: "va_payment_channel_ibfk_1")
+  vaPaymentSteps VaPaymentStepsEntity[]
+
+  @@index([vaBankId], map: "va_bank_id")
+  @@map("va_payment_channel")
+}
+
+model VaPaymentStepsEntity {
+  id                 Int                    @id @default(autoincrement())
+  vaPaymentChannelId Int                    @map("va_payment_channel_id")
+  stepNumber         Int                    @map("step_number")
+  steps              String                 @db.VarChar(250)
+  isActive           Boolean                @default(true) @map("is_active")
+  vaPaymentChannel   VaPaymentChannelEntity @relation(fields: [vaPaymentChannelId], references: [id], onUpdate: Restrict, map: "va_payment_steps_ibfk_1")
+
+  @@index([vaPaymentChannelId], map: "va_payment_channel_id")
+  @@map("va_payment_steps")
+}
+
+model TransferAccountEntity {
+  id            Int        @id @default(autoincrement())
+  bankId        Int        @map("bank_id")
+  branchCity    String     @map("branch_city") @db.VarChar(100)
+  accountName   String     @map("account_name") @db.VarChar(255)
+  accountNumber String     @map("account_number") @db.VarChar(100)
+  isActive      Boolean    @default(true) @map("is_active")
+  bank          BankEntity @relation(fields: [bankId], references: [id], onUpdate: Restrict, map: "transfer_account_ibfk_1")
+
+  @@index([bankId], map: "bank_id")
+  @@map("transfer_account")
+}
+
+model MemberEntity {
+  id             Int           @id @default(autoincrement())
+  projectId      Int           @map("project_id")
+  userId         Int           @map("user_id")
+  isApprove      Boolean       @default(false) @map("is_approve")
+  approvalAccess Boolean       @default(false) @map("approval_access")
+  isActive       Boolean       @default(true) @map("is_active")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamp(0)
+  project        ProjectEntity @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "member_ibfk_1")
+  user           UserEntity    @relation(fields: [userId], references: [id], onUpdate: Restrict, map: "member_ibfk_2")
+
+  @@index([projectId], map: "project_id")
+  @@index([userId], map: "user_id")
+  @@map("member")
+}
+
+model NotificationEntity {
+  id          Int            @id @default(autoincrement())
+  projectId   Int?           @map("project_id")
+  title       String         @db.VarChar(100)
+  description String         @db.VarChar(255)
+  forUserId   Int            @map("for_user_id")
+  isRead      Boolean        @default(false) @map("is_read")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamp(0)
+  project     ProjectEntity? @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "notification_ibfk_1")
+  user        UserEntity     @relation(fields: [forUserId], references: [id], onUpdate: Restrict, map: "notification_ibfk_2")
+
+  @@index([projectId], map: "project_id")
+  @@index([forUserId], map: "for_user_id")
+  @@map("notification")
+}
+
+model ProjectHistoryEntity {
+  id          Int           @id @default(autoincrement())
+  projectId   Int           @map("project_id")
+  title       String        @db.VarChar(100)
+  description String        @db.VarChar(255)
+  audience    Int           @default(0) @db.UnsignedTinyInt
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime      @default(now()) @map("updated_at") @db.Timestamp(0)
+  project     ProjectEntity @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "project_history_ibfk_1")
+
+  @@index([projectId], map: "project_id")
+  @@map("project_history")
+}
+
+model UserFcmTokenEntity {
+  id         Int        @id @default(autoincrement())
+  userId     Int        @map("user_id")
+  fcmToken   String     @map("fcm_token") @db.VarChar(250)
+  deviceType String     @map("device_type") @db.VarChar(50)
+  isActive   Boolean    @default(true) @map("is_active")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  DateTime   @default(now()) @map("updated_at") @db.Timestamp(0)
+  user       UserEntity @relation(fields: [userId], references: [id], onUpdate: Restrict, map: "user_fcm_token_ibfk_1")
+
+  @@index([userId], map: "user_id")
+  @@map("user_fcm_token")
+}
+
+model AdditionalInvoiceEntity {
+  id                     Int                            @id @default(autoincrement())
+  projectId              Int                            @map("project_id")
+  invoiceNumber          String                         @map("invoice_number") @db.VarChar(255)
+  invoiceDate            DateTime?                      @map("invoice_date") @db.DateTime(0)
+  termNumber             Int                            @map("term_number") @db.TinyInt
+  amount                 Decimal                        @db.Decimal(14, 0)
+  ppnAmount              Decimal                        @map("ppn_amount") @db.Decimal(14, 0)
+  pphAmount              Decimal                        @map("pph_amount") @db.Decimal(14, 0)
+  amountAfterTax         Decimal                        @map("amount_after_tax") @db.Decimal(14, 0)
+  finalPaymentDate       DateTime?                      @map("final_payment_date") @db.DateTime(0)
+  invoiceStatusId        Int                            @map("invoice_status_id")
+  rating                 Int?                           @db.UnsignedTinyInt
+  ratingDate             DateTime?                      @map("rating_date") @db.DateTime(0)
+  authToken              String                         @map("auth_token") @db.VarChar(255)
+  createdAt              DateTime                       @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt              DateTime                       @default(now()) @map("updated_at") @db.Timestamp(0)
+  project                ProjectEntity                  @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "additional_invoice_ibfk_1")
+  invoiceStatus          InvoiceStatusEntity            @relation(fields: [invoiceStatusId], references: [id], onUpdate: Restrict, map: "additional_invoice_ibfk_2")
+  additionalPaymentStage AdditionalPaymentStageEntity[]
+
+  @@index([invoiceStatusId], map: "invoice_status_id")
+  @@index([projectId], map: "project_id")
+  @@map("additional_invoice")
+}
+
+model AdditionalJobEntity {
+  id                    Int             @id @default(autoincrement())
+  projectId             Int             @map("project_id")
+  jobNumber             Int             @map("job_number") @db.TinyInt
+  jobName               String          @map("job_name") @db.VarChar(255)
+  jobDescription        String?         @map("job_description") @db.VarChar(255)
+  progress              Decimal         @default(0.000) @db.Decimal(6, 3)
+  amount                Decimal         @db.Decimal(14, 0)
+  ppnAmount             Decimal         @map("ppn_amount") @db.Decimal(14, 0)
+  chatRoomId            Int             @map("chat_room_id")
+  jobStatusId           Int             @map("job_status_id")
+  isApprovalOutstanding Boolean         @default(false) @map("is_approval_outstanding")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt             DateTime        @default(now()) @map("updated_at") @db.Timestamp(0)
+  project               ProjectEntity   @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "additional_job_ibfk_1")
+  jobStatus             JobStatusEntity @relation(fields: [jobStatusId], references: [id], onUpdate: Restrict, map: "additional_job_ibfk_2")
+
+  @@index([jobStatusId], map: "job_status_id")
+  @@index([projectId], map: "project_id")
+  @@map("additional_job")
+}
+
+model AdditionalPaymentStageEntity {
+  id                       Int                              @id @default(autoincrement())
+  invoiceId                Int                              @map("invoice_id")
+  stageNumber              Int                              @map("stage_number") @db.TinyInt
+  amount                   Decimal                          @db.Decimal(14, 0)
+  ppnAmount                Decimal                          @map("ppn_amount") @db.Decimal(14, 0)
+  pphAmount                Decimal                          @map("pph_amount") @db.Decimal(14, 0)
+  amountAfterTax           Decimal                          @map("amount_after_tax") @db.Decimal(14, 0)
+  uniqueAmount             Decimal                          @map("unique_amount") @db.Decimal(14, 0)
+  paymentStageStatusId     Int                              @map("payment_stage_status_id")
+  paymentAmount            Decimal?                         @map("payment_amount") @db.Decimal(14, 0)
+  paymentDate              DateTime?                        @map("payment_date") @db.DateTime(0)
+  paymentFromBankName      String?                          @map("payment_from_bank_name") @db.VarChar(100)
+  paymentMethodId          Int?                             @map("payment_method_id")
+  paymentReferenceNumber   String?                          @map("payment_reference_number") @db.VarChar(255)
+  receiptUri               String?                          @map("receipt_uri") @db.VarChar(255)
+  isActive                 Boolean                          @default(true) @map("is_active")
+  createdAt                DateTime                         @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt                DateTime                         @default(now()) @map("updated_at") @db.Timestamp(0)
+  additionalInvoice        AdditionalInvoiceEntity          @relation(fields: [invoiceId], references: [id], onUpdate: Restrict, map: "additional_payment_stage_ibfk_1")
+  invoiceStatus            InvoiceStatusEntity              @relation(fields: [paymentStageStatusId], references: [id], onUpdate: Restrict, map: "additional_payment_stage_ibfk_2")
+  paymentMethod            PaymentMethodEntity?             @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "additional_payment_stage_ibfk_3")
+  additionalPaymentStageVa AdditionalPaymentStageVaEntity[]
+
+  @@index([invoiceId], map: "invoice_id")
+  @@index([paymentMethodId], map: "payment_method_id")
+  @@index([paymentStageStatusId], map: "payment_stage_status_id")
+  @@map("additional_payment_stage")
+}
+
+model AdditionalPaymentStageVaEntity {
+  id                     Int                          @id @default(autoincrement())
+  paymentStageId         Int                          @map("payment_stage_id")
+  vaNumber               String                       @map("va_number") @db.VarChar(100)
+  vaBankId               Int                          @map("va_bank_id")
+  createdAt              DateTime                     @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt              DateTime                     @default(now()) @map("updated_at") @db.Timestamp(0)
+  additionalPaymentStage AdditionalPaymentStageEntity @relation(fields: [paymentStageId], references: [id], onUpdate: Restrict, map: "additional_payment_stage_va_ibfk_1")
+  vaBank                 VaBankEntity                 @relation(fields: [vaBankId], references: [id], onUpdate: Restrict, map: "additional_payment_stage_va_ibfk_2")
+
+  @@index([paymentStageId], map: "payment_stage_id")
+  @@index([vaBankId], map: "va_bank_id")
+  @@map("additional_payment_stage_va")
+}
+
+model AdditionalProjectFileEntity {
+  id        Int           @id @default(autoincrement())
+  projectId Int           @map("project_id")
+  fileName  String        @map("file_name") @db.VarChar(100)
+  fileUri   String        @map("file_uri") @db.VarChar(255)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt DateTime      @default(now()) @map("updated_at") @db.Timestamp(0)
+  project   ProjectEntity @relation(fields: [projectId], references: [id], onUpdate: Restrict, map: "additional_project_file_ibfk_1")
+
+  @@index([projectId], map: "project_id")
+  @@map("additional_project_file")
+}
+
+model project_followup_history {
+  id         Int       @id @default(autoincrement())
+  project_id Int?
+  status     String?   @db.VarChar(30)
+  notes      String?   @db.VarChar(500)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}

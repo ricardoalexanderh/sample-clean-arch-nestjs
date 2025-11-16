@@ -1,0 +1,28 @@
+{
+  "exception": {
+    "already_exists": "Data already exists",
+    "invalid_validation": "Invalid validation",
+    "missing_parameter": "Missing parameter",
+    "unauthorized": "Unauthorized",
+    "internal_server": "Internal server error"
+  },
+  "validation": {
+    "invalid_phone": "INVALID_PHONE|Invalid phone format",
+    "invalid_email": "INVALID_EMAIL|Invalid email format",
+    "missing_parameter": "MISSING_PARAMETER|Missing parameter",
+    "phone_exists": "PHONE_EXISTS|Phone already exists",
+    "email_exists": "EMAIL_EXISTS|Email already exists",
+    "numeric_only": "NUMERIC_ONLY|Only numeric is allowed",
+    "account_exists": "ACCOUNT_EXISTS|Bank account already exists",        
+    "invalid_id": "INVALID_ID|ID not valid / not found",
+    "member_exists": "MEMBER_EXISTS|Member already exists",
+    "message_exists": "MESSAGE_EXISTS|Message already exists",
+    "progress_update_exists": "PROGRESS_UPDATE_EXISTS|Progress update already exists",
+    "progress_update_already_completed": "PROGRESS_UPDATE_ALREADY_COMPLETED|Cannot cancel progress update that has been completed",
+    "max_percentage": "MAX_PERCENTAGE|Percentage exceed 100%",
+    "project_in_revision": "PROJECT_IN_REVISION|Project is in revision",
+    "paid_invoice": "PAID_INVOICE|Invoice is already paid",
+    "invalid_withdraw_amount": "INVALID_WITHDRAW_AMOUNT|Requested withdraw amount exceeds maximum allowed amount",
+    "positive_amount_required": "POSITIVE_AMOUNT_REQUIRED|Amount must be greater than 0"
+  }
+}
